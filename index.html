@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily OS | Focus Planner</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --bg-color: #f4f4f5;
+            --card-bg: #ffffff;
+            --text-main: #18181b;
+            --text-muted: #71717a;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --danger: #ef4444;
+            --success: #10b981;
+            --border: #e4e4e7;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --radius: 12px;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #09090b;
+            --card-bg: #18181b;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --accent: #3b82f6;
+            --accent-hover: #60a5fa;
+            --border: #27272a;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        /* --- RESET & BASE --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            line-height: 1.5;
+            transition: background-color 0.3s, color 0.3s;
+            padding-bottom: 50px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* --- UTILS --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .btn:hover { background: var(--accent-hover); }
+        .btn-ghost { background: transparent; color: var(--text-muted); }
+        .btn-ghost:hover { color: var(--text-main); background: var(--border); }
+        .flex { display: flex; align-items: center; }
+        .between { justify-content: space-between; }
+        .gap-10 { gap: 10px; }
+        .hidden { display: none !important; }
+        
+        /* --- HEADER --- */
+        header { margin-bottom: 30px; }
+        .date-display h1 { font-size: 2rem; font-weight: 800; letter-spacing: -1px; }
+        .date-display p { color: var(--text-muted); font-size: 1rem; }
+        
+        /* --- ENERGY SELECTOR --- */
+        .energy-selector { display: flex; gap: 10px; margin-bottom: 20px; }
+        .energy-btn {
+            flex: 1; padding: 10px; border: 1px solid var(--border);
+            background: var(--card-bg); color: var(--text-muted);
+            border-radius: var(--radius); cursor: pointer; text-align: center;
+            transition: 0.2s;
+        }
+        .energy-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(37, 99, 235, 0.1); font-weight: bold; }
+
+        /* --- FOCUS TASK --- */
+        .focus-section h2 { font-size: 0.9rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 10px; }
+        .focus-input-wrapper { display: flex; gap: 10px; align-items: center; }
+        .focus-input {
+            width: 100%; border: none; background: transparent;
+            font-size: 1.5rem; font-weight: 700; color: var(--text-main);
+            border-bottom: 2px solid transparent; padding-bottom: 5px;
+        }
+        .focus-input:focus { border-bottom-color: var(--accent); }
+        .focus-input.done { text-decoration: line-through; color: var(--text-muted); }
+        .checkbox-large {
+            width: 24px; height: 24px; cursor: pointer; border: 2px solid var(--text-muted);
+            border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+        }
+        .checkbox-large.checked { background: var(--success); border-color: var(--success); }
+        .checkbox-large.checked::after { content: '✓'; color: white; font-weight: bold; }
+
+        /* --- TASK LIST --- */
+        .task-input-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .task-input {
+            flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--bg-color); color: var(--text-main);
+        }
+        .task-list { list-style: none; }
+        .task-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 0;
+            border-bottom: 1px solid var(--border); animation: fadeIn 0.3s ease;
+        }
+        .task-item:last-child { border-bottom: none; }
+        .task-text { flex: 1; cursor: pointer; }
+        .task-done .task-text { text-decoration: line-through; color: var(--text-muted); }
+        .tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: var(--border); color: var(--text-muted); }
+        .delete-btn { color: var(--danger); cursor: pointer; opacity: 0; transition: 0.2s; }
+        .task-item:hover .delete-btn { opacity: 1; }
+
+        /* --- TIME BLOCKING --- */
+        .timeline { position: relative; padding-left: 20px; border-left: 2px solid var(--border); }
+        .time-block { display: flex; gap: 15px; margin-bottom: 10px; align-items: baseline; }
+        .time-label { width: 50px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-muted); text-align: right; }
+        .time-input {
+            flex: 1; background: transparent; border: none; border-bottom: 1px solid var(--border);
+            color: var(--text-main); padding: 4px 0; font-size: 0.95rem;
+        }
+        .time-input:focus { border-bottom-color: var(--accent); }
+        .current-time-line {
+            position: absolute; left: -6px; width: 10px; height: 10px;
+            background: var(--accent); border-radius: 50%;
+            top: 0; /* JS will update this */
+        }
+
+        /* --- NOTES & REVIEW --- */
+        textarea {
+            width: 100%; height: 150px; background: var(--bg-color);
+            border: 1px solid var(--border); border-radius: 8px;
+            padding: 10px; color: var(--text-main); font-family: var(--font-main);
+            resize: vertical;
+        }
+        .review-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat-box { background: var(--bg-color); padding: 10px; border-radius: 8px; text-align: center; }
+        .stat-val { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- FOOTER --- */
+        footer { text-align: center; margin-top: 40px; color: var(--text-muted); font-size: 0.8rem; }
+        .panic-btn { color: var(--danger); font-size: 0.8rem; background: none; border: none; cursor: pointer; text-decoration: underline; margin-top: 10px;}
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <header class="flex between">
+        <div class="date-display">
+            <h1 id="currentDate">Monday, 23</h1>
+            <p id="currentMonth">December 2025</p>
+        </div>
+        <div class="flex gap-10">
+            <button class="btn btn-ghost" id="themeToggle">🌙</button>
+            <button class="btn btn-ghost" id="prevDayBtn">←</button>
+            <button class="btn btn-ghost" id="todayBtn">Today</button>
+            <button class="btn btn-ghost" id="nextDayBtn">→</button>
+        </div>
+    </header>
+
+    <div class="energy-selector" id="energySelector">
+        <div class="energy-btn" data-level="low">🔋 Low</div>
+        <div class="energy-btn active" data-level="medium">🔋 Medium</div>
+        <div class="energy-btn" data-level="high">🔋 High</div>
+    </div>
+    <div id="energyMessage" style="text-align: center; margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); font-style: italic;"></div>
+
+    <div class="card focus-section">
+        <h2>🔥 Главная цель дня</h2>
+        <div class="focus-input-wrapper">
+            <div class="checkbox-large" id="focusCheck"></div>
+            <input type="text" class="focus-input" id="focusInput" placeholder="Что самое важное сегодня?">
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="flex between" style="margin-bottom: 15px;">
+            <h2>✅ Задачи</h2>
+            <span id="taskCount" style="color: var(--text-muted); font-size: 0.9rem;">0/0</span>
+        </div>
+        
+        <div class="task-input-row">
+            <input type="text" id="newTaskInput" class="task-input" placeholder="Добавить задачу (Enter)...">
+            <select id="taskCategory" class="task-input" style="flex: 0 0 100px;">
+                <option value="💻">Work</option>
+                <option value="📚">Study</option>
+                <option value="🏃">Health</option>
+                <option value="🧠">Misc</option>
+            </select>
+            <button class="btn" id="addTaskBtn">+</button>
+        </div>
+
+        <ul class="task-list" id="taskList">
+            </ul>
+    </div>
+
+    <div class="card">
+        <h2>⏱️ Таймлайн</h2>
+        <div style="margin-top: 15px; max-height: 400px; overflow-y: auto;">
+            <div class="timeline" id="timeBlocksContainer">
+                </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🧠 Мысли / Заметки</h2>
+        <textarea id="dailyNotes" placeholder="Очистить разум..."></textarea>
+    </div>
+
+    <div class="card" id="reviewCard">
+        <div class="flex between" style="margin-bottom: 15px;">
+            <h2>📊 Итоги дня</h2>
+            <button class="btn btn-ghost" id="toggleReviewBtn">Развернуть</button>
+        </div>
+        <div id="reviewContent" class="hidden">
+            <div class="review-stats">
+                <div class="stat-box">
+                    <div class="stat-val" id="statCompleted">0</div>
+                    <div class="stat-label">Выполнено</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="statRate">0%</div>
+                    <div class="stat-label">Продуктивность</div>
+                </div>
+            </div>
+            <p style="margin-bottom: 10px; font-weight: 600;">Что удалось сделать?</p>
+            <textarea id="reviewGood" style="height: 80px; margin-bottom: 10px;" placeholder="Победы дня..."></textarea>
+            <p style="margin-bottom: 10px; font-weight: 600;">Что можно улучшить?</p>
+            <textarea id="reviewBad" style="height: 80px;" placeholder="Уроки дня..."></textarea>
+        </div>
+    </div>
+
+    <footer>
+        <p>Daily OS v1.0 • Offline Storage</p>
+        <button class="panic-btn" id="clearDataBtn">Panic: Удалить все данные</button>
+    </footer>
+
+</div>
+
+<script>
+    /**
+     * DAILY OS CORE LOGIC
+     */
+
+    // --- CONFIG & STATE ---
+    const appState = {
+        currentDate: new Date(),
+        data: {} // Holds all data by date key "YYYY-MM-DD"
+    };
+
+    const elements = {
+        dateTitle: document.getElementById('currentDate'),
+        monthTitle: document.getElementById('currentMonth'),
+        themeToggle: document.getElementById('themeToggle'),
+        energyBtns: document.querySelectorAll('.energy-btn'),
+        energyMsg: document.getElementById('energyMessage'),
+        focusCheck: document.getElementById('focusCheck'),
+        focusInput: document.getElementById('focusInput'),
+        newTaskInput: document.getElementById('newTaskInput'),
+        taskCategory: document.getElementById('taskCategory'),
+        addTaskBtn: document.getElementById('addTaskBtn'),
+        taskList: document.getElementById('taskList'),
+        taskCount: document.getElementById('taskCount'),
+        timeBlocks: document.getElementById('timeBlocksContainer'),
+        dailyNotes: document.getElementById('dailyNotes'),
+        reviewBtn: document.getElementById('toggleReviewBtn'),
+        reviewContent: document.getElementById('reviewContent'),
+        statCompleted: document.getElementById('statCompleted'),
+        statRate: document.getElementById('statRate'),
+        reviewGood: document.getElementById('reviewGood'),
+        reviewBad: document.getElementById('reviewBad'),
+        clearBtn: document.getElementById('clearDataBtn'),
+        prevDay: document.getElementById('prevDayBtn'),
+        nextDay: document.getElementById('nextDayBtn'),
+        todayBtn: document.getElementById('todayBtn'),
+    };
+
+    // --- HELPERS ---
+    const getStorageKey = () => `daily_os_data`;
+    
+    const formatDateKey = (date) => {
+        return date.toISOString().split('T')[0];
+    };
+
+    const getDayData = () => {
+        const key = formatDateKey(appState.currentDate);
+        if (!appState.data[key]) {
+            // Default structure for a new day
+            appState.data[key] = {
+                energy: 'medium',
+                focus: { text: '', done: false },
+                tasks: [],
+                schedule: {}, // hour -> text
+                notes: '',
+                review: { good: '', bad: '' }
+            };
+        }
+        return appState.data[key];
+    };
+
+    const save = () => {
+        localStorage.setItem(getStorageKey(), JSON.stringify(appState.data));
+        updateStats(); // Recalc stats on save
+    };
+
+    const load = () => {
+        const raw = localStorage.getItem(getStorageKey());
+        if (raw) appState.data = JSON.parse(raw);
+    };
+
+    // --- RENDER FUNCTIONS ---
+    
+    const renderHeader = () => {
+        const options = { weekday: 'long', day: 'numeric' };
+        const monthOpt = { month: 'long', year: 'numeric' };
+        elements.dateTitle.textContent = appState.currentDate.toLocaleDateString('ru-RU', options);
+        elements.monthTitle.textContent = appState.currentDate.toLocaleDateString('ru-RU', monthOpt);
+        
+        // Highlight active energy
+        const dayData = getDayData();
+        elements.energyBtns.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.level === dayData.energy);
+        });
+
+        // Set Energy Message
+        const msgs = {
+            low: "Сегодня не день для подвигов. Делай только главное.",
+            medium: "Хороший темп. Держи баланс.",
+            high: "Ты ракета 🚀. Разнеси этот день!"
+        };
+        elements.energyMsg.textContent = msgs[dayData.energy];
+    };
+
+    const renderFocus = () => {
+        const data = getDayData().focus;
+        elements.focusInput.value = data.text;
+        elements.focusCheck.classList.toggle('checked', data.done);
+        elements.focusInput.classList.toggle('done', data.done);
+    };
+
+    const renderTasks = () => {
+        const tasks = getDayData().tasks;
+        elements.taskList.innerHTML = '';
+        
+        let doneCount = 0;
+
+        tasks.forEach((task, index) => {
+            if(task.done) doneCount++;
+            
+            const li = document.createElement('li');
+            li.className = `task-item ${task.done ? 'task-done' : ''}`;
+            li.innerHTML = `
+                <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${index})">
+                <span class="tag">${task.category}</span>
+                <span class="task-text" onclick="toggleTask(${index})">${task.text}</span>
+                <span class="delete-btn" onclick="deleteTask(${index})">✕</span>
+            `;
+            elements.taskList.appendChild(li);
+        });
+
+        elements.taskCount.textContent = `${doneCount}/${tasks.length}`;
+    };
+
+    const renderTimeBlocks = () => {
+        const schedule = getDayData().schedule;
+        elements.timeBlocks.innerHTML = '';
+        
+        // Render 06:00 to 23:00
+        for (let i = 6; i <= 23; i++) {
+            const timeStr = i.toString().padStart(2, '0') + ':00';
+            const val = schedule[i] || '';
+            
+            const div = document.createElement('div');
+            div.className = 'time-block';
+            div.innerHTML = `
+                <div class="time-label">${timeStr}</div>
+                <input type="text" class="time-input" 
+                       value="${val}" 
+                       onchange="updateSchedule(${i}, this.value)"
+                       placeholder="...">
+            `;
+            elements.timeBlocks.appendChild(div);
+        }
+        
+        // Current time indicator (simple approximation)
+        const now = new Date();
+        if (formatDateKey(now) === formatDateKey(appState.currentDate)) {
+            const currentHour = now.getHours();
+            if (currentHour >= 6) {
+                const indicator = document.createElement('div');
+                indicator.className = 'current-time-line';
+                // Rough positioning: (Hour - 6) * height_of_row + padding
+                const rowHeight = 42; // approx
+                const offset = (currentHour - 6) * rowHeight + (now.getMinutes() / 60 * rowHeight);
+                indicator.style.top = `${offset}px`;
+                elements.timeBlocks.appendChild(indicator);
+            }
+        }
+    };
+
+    const renderNotesAndReview = () => {
+        const data = getDayData();
+        elements.dailyNotes.value = data.notes;
+        elements.reviewGood.value = data.review.good || '';
+        elements.reviewBad.value = data.review.bad || '';
+    };
+
+    const updateStats = () => {
+        const tasks = getDayData().tasks;
+        const completed = tasks.filter(t => t.done).length;
+        const total = tasks.length;
+        const rate = total === 0 ? 0 : Math.round((completed / total) * 100);
+        
+        elements.statCompleted.textContent = completed;
+        elements.statRate.textContent = `${rate}%`;
+    };
+
+    const renderAll = () => {
+        renderHeader();
+        renderFocus();
+        renderTasks();
+        renderTimeBlocks();
+        renderNotesAndReview();
+        updateStats();
+    };
+
+    // --- ACTIONS ---
+
+    window.toggleTask = (index) => {
+        const tasks = getDayData().tasks;
+        tasks[index].done = !tasks[index].done;
+        save();
+        renderTasks();
+    };
+
+    window.deleteTask = (index) => {
+        getDayData().tasks.splice(index, 1);
+        save();
+        renderTasks();
+    };
+
+    window.updateSchedule = (hour, value) => {
+        getDayData().schedule[hour] = value;
+        save();
+    };
+
+    // --- EVENT LISTENERS ---
+
+    // Dark Mode
+    if(localStorage.getItem('theme') === 'dark') document.body.setAttribute('data-theme', 'dark');
+    elements.themeToggle.addEventListener('click', () => {
+        const isDark = document.body.getAttribute('data-theme') === 'dark';
+        document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    });
+
+    // Date Navigation
+    const changeDay = (offset) => {
+        appState.currentDate.setDate(appState.currentDate.getDate() + offset);
+        renderAll();
+    };
+    elements.prevDay.addEventListener('click', () => changeDay(-1));
+    elements.nextDay.addEventListener('click', () => changeDay(1));
+    elements.todayBtn.addEventListener('click', () => {
+        appState.currentDate = new Date();
+        renderAll();
+    });
+
+    // Energy
+    elements.energyBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            getDayData().energy = btn.dataset.level;
+            save();
+            renderHeader();
+        });
+    });
+
+    // Focus Task
+    elements.focusInput.addEventListener('input', (e) => {
+        getDayData().focus.text = e.target.value;
+        save();
+    });
+    elements.focusCheck.addEventListener('click', () => {
+        const f = getDayData().focus;
+        f.done = !f.done;
+        save();
+        renderFocus();
+    });
+
+    // Add Task
+    const addTask = () => {
+        const text = elements.newTaskInput.value.trim();
+        if (!text) return;
+        
+        getDayData().tasks.push({
+            text: text,
+            category: elements.taskCategory.value,
+            done: false
+        });
+        elements.newTaskInput.value = '';
+        save();
+        renderTasks();
+    };
+    elements.addTaskBtn.addEventListener('click', addTask);
+    elements.newTaskInput.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter') addTask();
+    });
+
+    // Notes
+    elements.dailyNotes.addEventListener('input', (e) => {
+        getDayData().notes = e.target.value;
+        save();
+    });
+
+    // Review
+    elements.reviewBtn.addEventListener('click', () => {
+        elements.reviewContent.classList.toggle('hidden');
+    });
+    elements.reviewGood.addEventListener('input', (e) => {
+        getDayData().review.good = e.target.value;
+        save();
+    });
+    elements.reviewBad.addEventListener('input', (e) => {
+        getDayData().review.bad = e.target.value;
+        save();
+    });
+
+    // Panic Clear
+    elements.clearBtn.addEventListener('click', () => {
+        if(confirm('Точно удалить всю историю и сбросить данные?')) {
+            localStorage.removeItem(getStorageKey());
+            location.reload();
+        }
+    });
+
+    // --- INIT ---
+    load();
+    renderAll();
+
+</script>
+</body>
+</html>
